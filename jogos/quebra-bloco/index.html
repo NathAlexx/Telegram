@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Quebra-Bloco</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:#1a1033; display:flex; flex-direction:column; align-items:center;
+         min-height:100vh; font-family:system-ui,sans-serif; color:#fff;
+         overflow:hidden; touch-action:none; user-select:none; padding-top:14px; }
+  a { color:#ffd93d; text-decoration:none; font-size:14px; }
+  h1 { font-size:22px; margin:6px 0 2px; }
+  p { font-size:14px; opacity:.8; margin-bottom:10px; }
+  canvas { background:linear-gradient(#241448,#2b1a5e); border-radius:16px;
+           box-shadow:0 10px 40px rgba(0,0,0,.5); max-width:94vw; }
+</style>
+</head>
+<body>
+<a href="../">← Galeria</a>
+<h1>🧱 Quebra-Bloco</h1>
+<p>Move o dedo ou o mouse pra rebater</p>
+<canvas id="game" width="360" height="480"></canvas>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const CORES = ['#e74c3c','#e67e22','#ffd93d','#2ecc71','#3498db','#9b59b6'];
+let paddle, ball, bricks, score, lives, state, best;
+best = Number(localStorage.getItem('quebra-best') || 0);
+
+function reset() {
+  paddle = {x:W/2-42, y:H-28, w:84, h:12};
+  ball = {x:W/2, y:H-60, vx:2.6, vy:-3.4, r:8};
+  bricks = [];
+  const cols = 8, bw = (W-24)/cols;
+  for (let row=0; row<6; row++)
+    for (let col=0; col<cols; col++)
+      bricks.push({x:12+col*bw, y:56+row*24, w:bw-4, h:18, cor:CORES[row], viva:true});
+  score = 0; lives = 3; state = 'ready';
+}
+function mover(clientX) {
+  const rect = canvas.getBoundingClientRect();
+  const x = (clientX - rect.left) * (W / rect.width);
+  paddle.x = Math.max(0, Math.min(W-paddle.w, x - paddle.w/2));
+  if (state === 'ready') state = 'playing';
+}
+canvas.addEventListener('pointermove', e => mover(e.clientX));
+canvas.addEventListener('pointerdown', e => {
+  mover(e.clientX);
+  if (state === 'over' || state === 'win') { reset(); state = 'playing'; }
+});
+document.addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft') paddle.x = Math.max(0, paddle.x-26);
+  if (e.code === 'ArrowRight') paddle.x = Math.min(W-paddle.w, paddle.x+26);
+  if (state === 'ready') state = 'playing';
+});
+
+function update() {
+  if (state !== 'playing') return;
+  ball.x += ball.vx; ball.y += ball.vy;
+  if (ball.x < ball.r || ball.x > W-ball.r) ball.vx *= -1;
+  if (ball.y < ball.r) ball.vy = Math.abs(ball.vy);
+  if (ball.y + ball.r >= paddle.y && ball.y < paddle.y + paddle.h &&
+      ball.x >= paddle.x && ball.x <= paddle.x + paddle.w && ball.vy > 0) {
+    const pos = (ball.x - (paddle.x + paddle.w/2)) / (paddle.w/2);
+    ball.vx = pos * 4.2;
+    ball.vy = -Math.abs(ball.vy) * 1.01;
+  }
+  for (const b of bricks) {
+    if (!b.viva) continue;
+    if (ball.x > b.x && ball.x < b.x+b.w && ball.y > b.y && ball.y < b.y+b.h) {
+      b.viva = false; score += 10; ball.vy *= -1;
+      if (bricks.every(x => !x.viva)) {
+        state = 'win';
+        if (score > best) { best = score; localStorage.setItem('quebra-best', best); }
+      }
+      break;
+    }
+  }
+  if (ball.y > H + 20) {
+    lives--;
+    if (lives <= 0) {
+      state = 'over';
+      if (score > best) { best = score; localStorage.setItem('quebra-best', best); }
+    } else {
+      ball = {x:W/2, y:H-60, vx:2.6, vy:-3.4, r:8};
+      state = 'ready';
+    }
+  }
+}
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  for (const b of bricks) {
+    if (!b.viva) continue;
+    ctx.fillStyle = b.cor;
+    ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 4); ctx.fill();
+  }
+  ctx.fillStyle = '#ffd93d';
+  ctx.beginPath(); ctx.roundRect(paddle.x, paddle.y, paddle.w, paddle.h, 6); ctx.fill();
+  ctx.font = '18px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('🫘', ball.x, ball.y);
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 22px system-ui';
+  ctx.fillText(score, W/2, 28);
+  ctx.font = '16px system-ui'; ctx.textAlign = 'right';
+  ctx.fillText('❤️'.repeat(Math.max(0,lives)), W-12, 28);
+  ctx.textAlign = 'center';
+  if (state !== 'playing') {
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0,0,W,H);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 30px system-ui';
+    const msg = state==='ready' ? 'Toque pra começar'
+              : state==='win' ? '🏆 Parede derrubada!' : 'Fim de jogo!';
+    ctx.fillText(msg, W/2, H/2 - 16);
+    ctx.font = '18px system-ui';
+    ctx.fillText('Pontos: '+score+' · Recorde: '+best, W/2, H/2 + 22);
+  }
+}
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+reset(); loop();
+</script>
+</body>
+</html>

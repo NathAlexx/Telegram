@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galeria de Jogos do Feijão</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:linear-gradient(160deg,#1a1033,#2b1a5e 55%,#3d2466);
+         min-height:100vh; font-family:system-ui,sans-serif; color:#fff;
+         padding:28px 16px 40px; }
+  header { text-align:center; margin-bottom:26px; }
+  h1 { font-size:30px; }
+  header p { opacity:.8; margin-top:6px; font-size:15px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+          gap:16px; max-width:720px; margin:0 auto; }
+  .card { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16);
+          border-radius:18px; padding:22px 14px 18px; text-align:center;
+          text-decoration:none; color:#fff; transition:transform .15s, background .15s; }
+  .card:hover, .card:active { transform:translateY(-3px); background:rgba(255,255,255,.14); }
+  .art { font-size:56px; line-height:1.15; }
+  .card h2 { font-size:18px; margin:10px 0 4px; }
+  .card p { font-size:13px; opacity:.75; min-height:32px; }
+  .recorde { font-size:12px; color:#ffd93d; margin-top:8px; min-height:15px; }
+  footer { text-align:center; opacity:.55; font-size:13px; margin-top:30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🫘 Galeria de Jogos</h1>
+  <p>Jogos do bot @NaxSO_bot — toca num card e joga</p>
+</header>
+<div class="grid">
+  <a class="card" href="flappy-feijao/">
+    <div class="art">🫘</div>
+    <h2>Flappy Feijão</h2>
+    <p>Voa entre os canos sem bater</p>
+    <div class="recorde" id="rec-flappy"></div>
+  </a>
+  <a class="card" href="cobrinha/">
+    <div class="art">🐍</div>
+    <h2>Cobrinha</h2>
+    <p>Come os feijões e cresce</p>
+    <div class="recorde" id="rec-cobrinha"></div>
+  </a>
+  <a class="card" href="memoria/">
+    <div class="art">🧠</div>
+    <h2>Memória</h2>
+    <p>Acha os pares no menor número de jogadas</p>
+    <div class="recorde" id="rec-memoria"></div>
+  </a>
+  <a class="card" href="quebra-bloco/">
+    <div class="art">🧱</div>
+    <h2>Quebra-Bloco</h2>
+    <p>Rebate a bola e derruba a parede</p>
+    <div class="recorde" id="rec-quebra"></div>
+  </a>
+</div>
+<footer>Feito pra jogar no celular ou no PC, direto do Telegram ou do navegador.</footer>
+<script>
+function recorde(id, chave, texto) {
+  const v = localStorage.getItem(chave);
+  if (v) document.getElementById(id).textContent = texto.replace('{v}', v);
+}
+recorde('rec-flappy', 'flappy-best', '🏆 Recorde: {v}');
+recorde('rec-cobrinha', 'cobrinha-best', '🏆 Recorde: {v}');
+recorde('rec-memoria', 'memoria-best', '🏆 Melhor: {v} jogadas');
+recorde('rec-quebra', 'quebra-best', '🏆 Recorde: {v}');
+</script>
+</body>
+</html>

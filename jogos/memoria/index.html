@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Memória</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:linear-gradient(160deg,#1a1033,#2b1a5e); min-height:100vh;
+         font-family:system-ui,sans-serif; color:#fff; display:flex;
+         flex-direction:column; align-items:center; padding:16px; user-select:none; }
+  a { color:#ffd93d; text-decoration:none; font-size:14px; }
+  h1 { font-size:24px; margin:8px 0 2px; }
+  #info { font-size:15px; opacity:.85; margin-bottom:16px; min-height:20px; }
+  .grid { display:grid; grid-template-columns:repeat(4,76px); gap:10px; }
+  .carta { width:76px; height:96px; border:none; border-radius:14px; cursor:pointer;
+           font-size:40px; background:linear-gradient(145deg,#6b3fa0,#4a2a8a);
+           color:#fff; transition:transform .25s, background .25s; }
+  .carta.aberta { background:#fff; transform:rotateY(180deg); }
+  .carta.par { background:#2ecc71; cursor:default; }
+  #reiniciar { margin-top:20px; padding:12px 26px; border:none; border-radius:14px;
+               background:#ffd93d; color:#1a1033; font-size:16px; font-weight:bold; cursor:pointer; }
+</style>
+</head>
+<body>
+<a href="../">← Galeria</a>
+<h1>🧠 Memória</h1>
+<div id="info"></div>
+<div class="grid" id="grid"></div>
+<button id="reiniciar">🔀 Embaralhar de novo</button>
+<script>
+const EMOJIS = ['🫘','🐍','🎮','🏆','💎','👑'];
+let cartas, abertas, pares, jogadas, travado;
+const grid = document.getElementById('grid');
+const info = document.getElementById('info');
+
+function novoJogo() {
+  cartas = [...EMOJIS, ...EMOJIS]
+    .map(e => ({emoji:e, aberta:false, par:false}))
+    .sort(() => Math.random() - 0.5);
+  abertas = []; pares = 0; jogadas = 0; travado = false;
+  desenhar();
+}
+function desenhar() {
+  const best = localStorage.getItem('memoria-best');
+  info.textContent = pares === EMOJIS.length
+    ? `🎉 Completou em ${jogadas} jogadas!` + (best ? ` Recorde: ${best}` : '')
+    : `Jogadas: ${jogadas} · Pares: ${pares}/${EMOJIS.length}`;
+  grid.innerHTML = '';
+  cartas.forEach((carta, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'carta' + (carta.par ? ' par' : carta.aberta ? ' aberta' : '');
+    btn.textContent = (carta.aberta || carta.par) ? carta.emoji : '🫘';
+    btn.onclick = () => virar(i);
+    grid.appendChild(btn);
+  });
+}
+function virar(i) {
+  const carta = cartas[i];
+  if (travado || carta.aberta || carta.par) return;
+  carta.aberta = true;
+  abertas.push(i);
+  if (abertas.length === 2) {
+    jogadas++;
+    const [a, b] = abertas;
+    if (cartas[a].emoji === cartas[b].emoji) {
+      cartas[a].par = cartas[b].par = true;
+      pares++;
+      abertas = [];
+      if (pares === EMOJIS.length) {
+        const best = Number(localStorage.getItem('memoria-best') || Infinity);
+        if (jogadas < best) localStorage.setItem('memoria-best', jogadas);
+      }
+    } else {
+      travado = true;
+      setTimeout(() => {
+        cartas[a].aberta = cartas[b].aberta = false;
+        abertas = []; travado = false; desenhar();
+      }, 750);
+    }
+  }
+  desenhar();
+}
+document.getElementById('reiniciar').onclick = novoJogo;
+novoJogo();
+</script>
+</body>
+</html>

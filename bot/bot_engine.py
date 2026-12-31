@@ -31,7 +31,8 @@ LOG_FILE = os.path.join(BASE, "bot.log")
 INBOX_FILE = os.path.join(BASE, "inbox.jsonl")
 
 GAME_SHORT_NAME = "fixgame"  # jogo HTML5 criado no BotFather em 2026-12-31
-GAME_URL = "https://nathalexx.github.io/Telegram/jogo/"
+GAME_URL = "https://nathalexx.github.io/Telegram/jogos/flappy-feijao/"
+GALLERY_URL = "https://nathalexx.github.io/Telegram/jogos/"
 
 WEDDING = date(2027, 1, 13)  # configure a data do evento
 SHIFT_ANCHOR = date(2027, 1, 1)  # plantão 07:00-19:00, escala 12x36
@@ -51,6 +52,7 @@ COMMANDS = [
     ("casa", "Checklist de casa: lixo, pia, roupa"),
     ("jogo", "Mini-jogos com XP: batalha, jokenpô, adivinha"),
     ("grafico", "Flappy Feijão, jogo gráfico na tela"),
+    ("galeria", "Galeria com todos os jogos gráficos"),
     ("perfil", "Teu nível, XP e badge"),
     ("anota", "Guardar uma nota rápida pro Guy"),
     ("notas", "Ver tuas últimas notas"),
@@ -73,6 +75,7 @@ HELP = """🫘 *Guy pelo @NaxSO_bot* — comandos:
 🏠 /casa — lixo, pia e roupa de hoje (dá XP!)
 🎮 /jogo — batalha, jokenpô e adivinha o número
 🕹️ /grafico — Flappy Feijão na tela
+🖼️ /galeria — todos os jogos gráficos
 🏅 /perfil — nível, XP e badge
 📝 /anota comprar ração — guardo pro Guy ver depois
 🗒 /notas — últimas notas
@@ -168,7 +171,9 @@ class Bot:
     def keyboard(buttons):
         rows = buttons if buttons and isinstance(buttons[0], list) else [buttons]
         return {"inline_keyboard": [
-            [{"text": label, "callback_data": data} for label, data in row]
+            [{"text": label, "url": data} if data.startswith("http")
+             else {"text": label, "callback_data": data}
+             for label, data in row]
             for row in rows
         ]}
 
@@ -593,6 +598,13 @@ class Bot:
             self.cmd_casa()
         elif cmd == "/jogo":
             self.cmd_jogo()
+        elif cmd == "/galeria":
+            self.send("🖼️ Galeria de Jogos do Feijão\nEscolhe um e joga:",
+                      [[("🫘 Flappy Feijão", GALLERY_URL + "flappy-feijao/"),
+                        ("🐍 Cobrinha", GALLERY_URL + "cobrinha/")],
+                       [("🧠 Memória", GALLERY_URL + "memoria/"),
+                        ("🧱 Quebra-Bloco", GALLERY_URL + "quebra-bloco/")],
+                       [("🖼️ Abrir a galeria", GALLERY_URL)]])
         elif cmd == "/grafico":
             try:
                 call("sendGame", {"chat_id": self.chat_id,

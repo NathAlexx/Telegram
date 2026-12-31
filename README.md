@@ -6,7 +6,7 @@ Brincadeiras e utilidades do bot de Telegram **@NaxSO_bot** — tudo que é do b
 
 | Pasta | O que tem |
 |---|---|
-| [`jogo/`](jogo/) | Flappy Feijão, o jogo gráfico HTML5 que abre dentro do Telegram |
+| [`jogos/`](jogos/) | Galeria de jogos gráficos HTML5: Flappy Feijão, Cobrinha, Memória e Quebra-Bloco |
 | [`bot/`](bot/) | Motor do bot: comandos, lembretes que repetem até confirmar, mini-jogos com XP |
 
 ## O bot
@@ -20,12 +20,13 @@ Bot privado de uso pessoal. Comandos principais:
 - `/plantao`, `/casamento`, `/casa`, `/foco 25`, `/anota`, `/status`
 - `/jogo` — batalha de dados, jokenpô e adivinha o número, com XP e badges
 - `/grafico` — Flappy Feijão na tela
+- `/galeria` — botões pra todos os jogos
 - Mensagem sem comando vira conversa direta com o assistente
 
-## O jogo
+## Os jogos
 
-**Flappy Feijão** 🫘 — toque, clique ou espaço pra voar entre os canos.
-Publicado via GitHub Pages em [`jogo/`](jogo/) e ligado ao bot como jogo HTML5 do BotFather.
+**Galeria** 🫘 — Flappy Feijão, Cobrinha, Memória e Quebra-Bloco.
+Publicada via GitHub Pages em [`jogos/`](jogos/); o Flappy Feijão também é o jogo HTML5 ligado ao bot no BotFather.
 
 ## Segurança
 

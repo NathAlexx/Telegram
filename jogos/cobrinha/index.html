@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Cobrinha</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:#1a1033; display:flex; flex-direction:column; align-items:center;
+         min-height:100vh; font-family:system-ui,sans-serif; color:#fff;
+         overflow:hidden; touch-action:none; user-select:none; padding-top:14px; }
+  h1 { font-size:22px; }
+  p { font-size:14px; opacity:.8; margin:4px 0 10px; }
+  a { color:#ffd93d; text-decoration:none; font-size:14px; margin-bottom:8px; }
+  canvas { background:#241448; border-radius:16px; box-shadow:0 10px 40px rgba(0,0,0,.5);
+           max-width:94vw; }
+  .pad { display:grid; grid-template-columns:repeat(3,64px); gap:8px; margin-top:14px; }
+  .pad button { height:56px; font-size:24px; border:none; border-radius:14px;
+                background:rgba(255,255,255,.12); color:#fff; cursor:pointer; }
+  .pad button:active { background:rgba(255,255,255,.28); }
+  .pad .vazio { visibility:hidden; }
+</style>
+</head>
+<body>
+<a href="../">← Galeria</a>
+<h1>🐍 Cobrinha</h1>
+<p>Setas, deslize o dedo ou use os botões</p>
+<canvas id="game" width="360" height="360"></canvas>
+<div class="pad">
+  <span class="vazio"></span><button data-dir="up">⬆️</button><span class="vazio"></span>
+  <button data-dir="left">⬅️</button><button data-dir="down">⬇️</button><button data-dir="right">➡️</button>
+</div>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const N = 18, CELL = canvas.width / N;
+let snake, dir, nextDir, food, score, best, state, timer;
+best = Number(localStorage.getItem('cobrinha-best') || 0);
+
+function reset() {
+  snake = [{x:9,y:9},{x:8,y:9},{x:7,y:9}];
+  dir = nextDir = {x:1,y:0};
+  score = 0; state = 'ready';
+  placeFood();
+}
+function placeFood() {
+  do { food = {x:Math.floor(Math.random()*N), y:Math.floor(Math.random()*N)}; }
+  while (snake.some(s => s.x===food.x && s.y===food.y));
+}
+function setDir(x,y) {
+  if (dir.x === -x && dir.y === -y) return;
+  nextDir = {x,y};
+  if (state === 'ready') state = 'playing';
+  if (state === 'over') { reset(); state = 'playing'; }
+}
+document.addEventListener('keydown', e => {
+  const map = {ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],
+               KeyW:[0,-1],KeyS:[0,1],KeyA:[-1,0],KeyD:[1,0]};
+  if (map[e.code]) { e.preventDefault(); setDir(...map[e.code]); }
+});
+document.querySelectorAll('.pad button').forEach(b => {
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    const map = {up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+    setDir(...map[b.dataset.dir]);
+  });
+});
+let touchStart = null;
+canvas.addEventListener('pointerdown', e => { touchStart = {x:e.clientX, y:e.clientY}; });
+canvas.addEventListener('pointerup', e => {
+  if (!touchStart) return;
+  const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y;
+  if (Math.abs(dx) < 12 && Math.abs(dy) < 12) {
+    if (state !== 'playing') { reset(); state = 'playing'; }
+  } else if (Math.abs(dx) > Math.abs(dy)) setDir(Math.sign(dx), 0);
+  else setDir(0, Math.sign(dy));
+  touchStart = null;
+});
+
+function step() {
+  if (state !== 'playing') return;
+  dir = nextDir;
+  const head = {x:snake[0].x+dir.x, y:snake[0].y+dir.y};
+  if (head.x<0||head.y<0||head.x>=N||head.y>=N ||
+      snake.some(s => s.x===head.x && s.y===head.y)) {
+    state = 'over';
+    if (score > best) { best = score; localStorage.setItem('cobrinha-best', best); }
+    return;
+  }
+  snake.unshift(head);
+  if (head.x===food.x && head.y===food.y) { score++; placeFood(); }
+  else snake.pop();
+}
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = 'rgba(255,255,255,.04)';
+  for (let i=0;i<N;i++) for (let j=0;j<N;j++)
+    if ((i+j)%2===0) ctx.fillRect(i*CELL,j*CELL,CELL,CELL);
+  ctx.font = (CELL-2)+'px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('🫘', food.x*CELL+CELL/2, food.y*CELL+CELL/2+1);
+  snake.forEach((s,i) => {
+    ctx.fillStyle = i===0 ? '#2ecc71' : '#27ae60';
+    ctx.beginPath();
+    ctx.roundRect(s.x*CELL+1, s.y*CELL+1, CELL-2, CELL-2, 6);
+    ctx.fill();
+  });
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 26px system-ui';
+  ctx.fillText(score, canvas.width/2, 26);
+  if (state !== 'playing') {
+    ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 28px system-ui';
+    ctx.fillText(state==='ready' ? 'Toque pra começar' : 'Fim de jogo!',
+                 canvas.width/2, canvas.height/2 - 16);
+    ctx.font = '18px system-ui';
+    ctx.fillText('Pontos: '+score+' · Recorde: '+best,
+                 canvas.width/2, canvas.height/2 + 20);
+  }
+}
+reset();
+setInterval(() => { step(); draw(); }, 130);
+draw();
+</script>
+</body>
+</html>
