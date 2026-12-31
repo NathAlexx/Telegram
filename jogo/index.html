@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Flappy Feijão</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { background:#1a1033; display:flex; flex-direction:column; align-items:center;
+         justify-content:center; min-height:100vh; font-family:system-ui,sans-serif;
+         color:#fff; overflow:hidden; touch-action:none; user-select:none; }
+  h1 { font-size:22px; margin:10px 0 4px; }
+  p { font-size:14px; opacity:.8; margin-bottom:10px; }
+  canvas { background:linear-gradient(#2b1a5e,#4a2a8a 60%,#6b3fa0);
+           border-radius:16px; box-shadow:0 10px 40px rgba(0,0,0,.5);
+           max-width:94vw; }
+</style>
+</head>
+<body>
+<h1>🫘 Flappy Feijão</h1>
+<p>Toque, clique ou aperte espaço pra voar</p>
+<canvas id="game" width="360" height="520"></canvas>
+<script src="https://telegram.org/js/games.js"></script>
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+
+let state = 'ready';           // ready | playing | over
+let bean, pipes, score, best, frame;
+best = Number(localStorage.getItem('flappy-best') || 0);
+
+function reset() {
+  bean = { x: 80, y: H/2, vy: 0, r: 16, rot: 0 };
+  pipes = [];
+  score = 0;
+  frame = 0;
+}
+reset();
+
+function flap() {
+  if (state === 'ready') state = 'playing';
+  if (state === 'over') { reset(); state = 'playing'; }
+  bean.vy = -8.2;
+}
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); flap(); });
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); flap(); }
+});
+
+function spawnPipe() {
+  const gap = 138;
+  const top = 50 + Math.random() * (H - gap - 140);
+  pipes.push({ x: W + 10, top, gap, w: 62, passed: false });
+}
+
+function gameOver() {
+  state = 'over';
+  if (score > best) { best = score; localStorage.setItem('flappy-best', best); }
+  try {
+    if (window.TelegramGameProxy) TelegramGameProxy.setScore(score);
+  } catch (e) {}
+}
+
+function update() {
+  if (state !== 'playing') return;
+  frame++;
+  bean.vy += 0.45;
+  bean.y += bean.vy;
+  bean.rot = Math.max(-0.5, Math.min(1.1, bean.vy / 12));
+  if (frame % 95 === 0) spawnPipe();
+  for (const p of pipes) {
+    p.x -= 2.6;
+    if (!p.passed && p.x + p.w < bean.x) { p.passed = true; score++; }
+    const inX = bean.x + bean.r > p.x && bean.x - bean.r < p.x + p.w;
+    const inGap = bean.y - bean.r > p.top && bean.y + bean.r < p.top + p.gap;
+    if (inX && !inGap) gameOver();
+  }
+  pipes = pipes.filter(p => p.x + p.w > -10);
+  if (bean.y + bean.r >= H - 36 || bean.y - bean.r <= 0) gameOver();
+}
+
+function drawBean() {
+  ctx.save();
+  ctx.translate(bean.x, bean.y);
+  ctx.rotate(bean.rot);
+  // corpo do feijão
+  ctx.fillStyle = '#ffd93d';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 16, 20, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#e0a800'; ctx.lineWidth = 2; ctx.stroke();
+  // faixa verde estilo ninja
+  ctx.fillStyle = '#2ecc71';
+  ctx.fillRect(-16, -14, 32, 8);
+  // olhos
+  ctx.fillStyle = '#222';
+  ctx.beginPath(); ctx.arc(-6, -2, 2.6, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(6, -2, 2.6, 0, Math.PI*2); ctx.fill();
+  // boca
+  ctx.strokeStyle = '#222'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 5, 5, 0.15*Math.PI, 0.85*Math.PI); ctx.stroke();
+  // bochechas
+  ctx.fillStyle = 'rgba(255,120,120,.55)';
+  ctx.beginPath(); ctx.arc(-11, 4, 3.4, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(11, 4, 3.4, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  // estrelas
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  for (let i = 0; i < 40; i++) {
+    const sx = (i * 97) % W, sy = (i * 57) % (H - 80);
+    ctx.fillRect(sx, sy, 2, 2);
+  }
+  // canos
+  for (const p of pipes) {
+    ctx.fillStyle = '#27ae60';
+    ctx.fillRect(p.x, 0, p.w, p.top);
+    ctx.fillRect(p.x, p.top + p.gap, p.w, H - p.top - p.gap);
+    ctx.fillStyle = '#2ecc71';
+    ctx.fillRect(p.x - 3, p.top - 22, p.w + 6, 22);
+    ctx.fillRect(p.x - 3, p.top + p.gap, p.w + 6, 22);
+    ctx.strokeStyle = '#1e8449'; ctx.lineWidth = 2;
+    ctx.strokeRect(p.x, 0, p.w, p.top);
+    ctx.strokeRect(p.x, p.top + p.gap, p.w, H - p.top - p.gap);
+  }
+  // chão
+  ctx.fillStyle = '#3d2466';
+  ctx.fillRect(0, H - 36, W, 36);
+  ctx.fillStyle = '#2ecc71';
+  ctx.fillRect(0, H - 36, W, 5);
+
+  drawBean();
+
+  // placar
+  ctx.fillStyle = '#fff';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 44px system-ui';
+  ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 6;
+  ctx.fillText(score, W/2, 64);
+  ctx.shadowBlur = 0;
+
+  if (state === 'ready') {
+    ctx.font = 'bold 24px system-ui';
+    ctx.fillText('Toque pra começar!', W/2, H/2 + 90);
+  }
+  if (state === 'over') {
+    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 34px system-ui';
+    ctx.fillText('Fim de jogo!', W/2, H/2 - 40);
+    ctx.font = '22px system-ui';
+    ctx.fillText('Pontos: ' + score, W/2, H/2);
+    ctx.fillText('Recorde: ' + best, W/2, H/2 + 34);
+    ctx.font = 'bold 20px system-ui';
+    ctx.fillText('Toque pra jogar de novo', W/2, H/2 + 86);
+  }
+}
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+loop();
+</script>
+</body>
+</html>

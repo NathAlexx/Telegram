@@ -1,0 +1,11 @@
+# Segredos e estado local nunca entram no repo
+*.env
+*token*
+*secret*
+state.json
+bot_state.json
+inbox.jsonl
+inbox_processed.txt
+heartbeat.txt
+bot.log
+__pycache__/
